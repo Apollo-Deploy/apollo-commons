@@ -1,6 +1,5 @@
 package com.apollodeploy.commons.resilience.retry
 
-import com.apollodeploy.commons.core.error.DomainException
 import kotlinx.coroutines.delay
 import org.slf4j.LoggerFactory
 import kotlin.math.min
@@ -16,8 +15,8 @@ private val logger = LoggerFactory.getLogger("com.apollodeploy.commons.resilienc
  * @param multiplier       Backoff multiplier (default 2.0 → exponential).
  * @param jitterFactor     Fraction of delay added as random jitter (0.0–1.0).
  * @param retryOn          Predicate selecting which exceptions warrant a retry.
- *   Default: retries [DomainException] when [DomainException.retryable] is true,
- *   and all non-[DomainException] exceptions.
+ *   Defaults to all exceptions; callers must constrain retries to failures that
+ *   are safe for their operation.
  */
 data class RetryPolicy(
     val maxAttempts: Int = 3,
@@ -25,12 +24,7 @@ data class RetryPolicy(
     val maxDelayMs: Long = 5_000L,
     val multiplier: Double = 2.0,
     val jitterFactor: Double = 0.1,
-    val retryOn: (Throwable) -> Boolean = { ex ->
-        when (ex) {
-            is DomainException -> ex.retryable
-            else -> true
-        }
-    },
+    val retryOn: (Throwable) -> Boolean = { true },
 ) {
     init {
         require(maxAttempts >= 1) { "maxAttempts must be >= 1" }

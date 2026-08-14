@@ -31,7 +31,6 @@ import com.zaxxer.hikari.HikariDataSource
  * ```
  */
 object HikariPresets {
-
     /** Optimised for low-latency OLTP request handlers. */
     fun oltp(
         jdbcUrl: String,
@@ -39,17 +38,18 @@ object HikariPresets {
         password: String,
         applicationName: String = "apollo-api",
         customize: HikariConfig.() -> Unit = {},
-    ): HikariDataSource = build(
-        jdbcUrl = jdbcUrl,
-        username = username,
-        password = password,
-        applicationName = applicationName,
-        maximumPoolSize = 10,
-        idleTimeoutMs = 10_000L,
-        connectionTimeoutMs = 3_000L,
-        statementTimeoutMs = 30_000L,
-        customize = customize,
-    )
+    ): HikariDataSource =
+        build(
+            jdbcUrl = jdbcUrl,
+            username = username,
+            password = password,
+            applicationName = applicationName,
+            maximumPoolSize = 10,
+            idleTimeoutMs = 10_000L,
+            connectionTimeoutMs = 3_000L,
+            statementTimeoutMs = 30_000L,
+            customize = customize,
+        )
 
     /** Optimised for background workers and message consumers. */
     fun worker(
@@ -58,17 +58,18 @@ object HikariPresets {
         password: String,
         applicationName: String = "apollo-worker",
         customize: HikariConfig.() -> Unit = {},
-    ): HikariDataSource = build(
-        jdbcUrl = jdbcUrl,
-        username = username,
-        password = password,
-        applicationName = applicationName,
-        maximumPoolSize = 5,
-        idleTimeoutMs = 30_000L,
-        connectionTimeoutMs = 5_000L,
-        statementTimeoutMs = 120_000L,
-        customize = customize,
-    )
+    ): HikariDataSource =
+        build(
+            jdbcUrl = jdbcUrl,
+            username = username,
+            password = password,
+            applicationName = applicationName,
+            maximumPoolSize = 5,
+            idleTimeoutMs = 30_000L,
+            connectionTimeoutMs = 5_000L,
+            statementTimeoutMs = 120_000L,
+            customize = customize,
+        )
 
     /** Optimised for analytics and reporting queries. */
     fun analytics(
@@ -77,17 +78,18 @@ object HikariPresets {
         password: String,
         applicationName: String = "apollo-analytics",
         customize: HikariConfig.() -> Unit = {},
-    ): HikariDataSource = build(
-        jdbcUrl = jdbcUrl,
-        username = username,
-        password = password,
-        applicationName = applicationName,
-        maximumPoolSize = 3,
-        idleTimeoutMs = 60_000L,
-        connectionTimeoutMs = 10_000L,
-        statementTimeoutMs = 300_000L,
-        customize = customize,
-    )
+    ): HikariDataSource =
+        build(
+            jdbcUrl = jdbcUrl,
+            username = username,
+            password = password,
+            applicationName = applicationName,
+            maximumPoolSize = 3,
+            idleTimeoutMs = 60_000L,
+            connectionTimeoutMs = 10_000L,
+            statementTimeoutMs = 300_000L,
+            customize = customize,
+        )
 
     /**
      * Builds a standard PostgreSQL JDBC URL.
@@ -119,18 +121,19 @@ object HikariPresets {
         statementTimeoutMs: Long,
         customize: HikariConfig.() -> Unit,
     ): HikariDataSource {
-        val config = HikariConfig().apply {
-            this.jdbcUrl = jdbcUrl
-            this.username = username
-            if (password.isNotBlank()) this.password = password
-            this.maximumPoolSize = maximumPoolSize
-            idleTimeout = idleTimeoutMs
-            connectionTimeout = connectionTimeoutMs
-            isAutoCommit = true
-            addDataSourceProperty("statement_timeout", statementTimeoutMs.toString())
-            addDataSourceProperty("ApplicationName", applicationName)
-            customize()
-        }
+        val config =
+            HikariConfig().apply {
+                this.jdbcUrl = jdbcUrl
+                this.username = username
+                if (password.isNotBlank()) this.password = password
+                this.maximumPoolSize = maximumPoolSize
+                idleTimeout = idleTimeoutMs
+                connectionTimeout = connectionTimeoutMs
+                isAutoCommit = true
+                addDataSourceProperty("statement_timeout", statementTimeoutMs.toString())
+                addDataSourceProperty("ApplicationName", applicationName)
+                customize()
+            }
         return HikariDataSource(config)
     }
 }

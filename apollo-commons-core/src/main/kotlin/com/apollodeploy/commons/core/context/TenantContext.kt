@@ -39,7 +39,6 @@ data class TenantContext(
     /** The acting user's role within [orgId]; null when not applicable. */
     val role: String? = null,
 ) : AbstractCoroutineContextElement(TenantContext) {
-
     companion object Key : CoroutineContext.Key<TenantContext>
 }
 

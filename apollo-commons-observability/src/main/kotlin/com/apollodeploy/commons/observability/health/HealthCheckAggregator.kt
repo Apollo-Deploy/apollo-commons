@@ -51,19 +51,21 @@ fun Application.installHealthRoute(
     routing {
         get(path) {
             val results = registry.runAll()
-            val overall = if (results.values.all { it.status == HealthStatus.UP }) {
-                HealthStatus.UP
-            } else {
-                HealthStatus.DOWN
-            }
+            val overall =
+                if (results.values.all { it.status == HealthStatus.UP }) {
+                    HealthStatus.UP
+                } else {
+                    HealthStatus.DOWN
+                }
             val status = if (overall == HealthStatus.UP) HttpStatusCode.OK else HttpStatusCode.ServiceUnavailable
             call.respond(
                 status,
                 HealthResponse(
                     status = overall.name,
-                    checks = results.mapValues { (_, v) ->
-                        CheckResult(status = v.status.name, detail = v.detail)
-                    },
+                    checks =
+                        results.mapValues { (_, v) ->
+                            CheckResult(status = v.status.name, detail = v.detail)
+                        },
                 ),
             )
         }
@@ -72,7 +74,10 @@ fun Application.installHealthRoute(
 
 enum class HealthStatus { UP, DOWN }
 
-data class CheckOutcome(val status: HealthStatus, val detail: String? = null)
+data class CheckOutcome(
+    val status: HealthStatus,
+    val detail: String? = null,
+)
 
 class HealthCheckRegistry {
     private val checks = mutableMapOf<String, suspend () -> CheckOutcome>()
@@ -80,7 +85,10 @@ class HealthCheckRegistry {
     /**
      * Registers a named check. Return `true` for UP, `false` for DOWN.
      */
-    fun check(name: String, block: suspend () -> Boolean) {
+    fun check(
+        name: String,
+        block: suspend () -> Boolean,
+    ) {
         checks[name] = {
             try {
                 if (block()) {
@@ -98,7 +106,10 @@ class HealthCheckRegistry {
     /**
      * Registers a named check that returns a [CheckOutcome] directly.
      */
-    fun checkOutcome(name: String, block: suspend () -> CheckOutcome) {
+    fun checkOutcome(
+        name: String,
+        block: suspend () -> CheckOutcome,
+    ) {
         checks[name] = {
             try {
                 block()
@@ -109,8 +120,7 @@ class HealthCheckRegistry {
         }
     }
 
-    internal suspend fun runAll(): Map<String, CheckOutcome> =
-        checks.entries.associate { (name, fn) -> name to fn() }
+    internal suspend fun runAll(): Map<String, CheckOutcome> = checks.entries.associate { (name, fn) -> name to fn() }
 }
 
 @Serializable
@@ -120,4 +130,7 @@ private data class HealthResponse(
 )
 
 @Serializable
-private data class CheckResult(val status: String, val detail: String? = null)
+private data class CheckResult(
+    val status: String,
+    val detail: String? = null,
+)

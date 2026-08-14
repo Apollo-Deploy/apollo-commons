@@ -1,7 +1,7 @@
 package com.apollodeploy.commons.resilience.circuitbreaker
 
 import com.apollodeploy.commons.core.error.CommonErrors
-import com.apollodeploy.commons.core.error.ServiceUnavailableException
+import com.apollodeploy.commons.core.error.DomainException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.slf4j.LoggerFactory
@@ -18,7 +18,7 @@ import java.time.Instant
  * HALF_OPEN ──(failure)────────────► OPEN
  * ```
  *
- * When OPEN, calls fail immediately with [ServiceUnavailableException] rather
+ * When OPEN, calls fail immediately with [CircuitBreakerOpenException] rather
  * than waiting for the upstream to respond.
  *
  * ## Usage
@@ -60,7 +60,7 @@ class CircuitBreaker(
     /**
      * Executes [block] through the circuit breaker.
      *
-     * @throws ServiceUnavailableException immediately when the circuit is OPEN.
+     * @throws CircuitBreakerOpenException immediately when the circuit is OPEN.
      * @throws the original exception on failure, and records it.
      */
     suspend fun <T> call(block: suspend () -> T): T {
@@ -79,16 +79,18 @@ class CircuitBreaker(
         mutex.withLock {
             when (state) {
                 State.Open -> {
-                    val elapsed = lastFailureAt?.let {
-                        java.time.Duration.between(it, Instant.now()).toMillis()
-                    } ?: Long.MAX_VALUE
+                    val elapsed =
+                        lastFailureAt?.let {
+                            java.time.Duration
+                                .between(it, Instant.now())
+                                .toMillis()
+                        } ?: Long.MAX_VALUE
                     if (elapsed >= resetTimeoutMs) {
                         logger.info("[circuit-breaker:{}] OPEN → HALF_OPEN", name)
                         state = State.HalfOpen
                         successCount = 0
                     } else {
-                        throw ServiceUnavailableException(
-                            code = CommonErrors.ServiceUnavailable,
+                        throw CircuitBreakerOpenException(
                             message = "Circuit breaker '$name' is OPEN — upstream unavailable",
                         )
                     }
@@ -131,3 +133,10 @@ class CircuitBreaker(
         }
     }
 }
+
+class CircuitBreakerOpenException(
+    message: String,
+) : DomainException(
+        code = CommonErrors.ServiceUnavailable,
+        message = message,
+    )

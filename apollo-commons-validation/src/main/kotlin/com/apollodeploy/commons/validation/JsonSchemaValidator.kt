@@ -2,8 +2,8 @@ package com.apollodeploy.commons.validation
 
 import com.apollodeploy.commons.core.error.CommonErrors
 import com.apollodeploy.commons.core.error.ErrorCode
-import com.apollodeploy.commons.core.error.FieldError
 import com.apollodeploy.commons.core.error.ValidationException
+import com.apollodeploy.commons.core.error.ValidationIssue
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -54,10 +54,9 @@ class JsonSchemaValidator(
     private val schema: JsonElement,
     private val errorCode: ErrorCode = CommonErrors.ValidationFailed,
 ) : SchemaValidator {
-
     /** Validates [value] and returns a [ValidationResult]. Never throws. */
     override fun validate(value: JsonElement): ValidationResult {
-        val errors = mutableListOf<FieldError>()
+        val errors = mutableListOf<ValidationIssue>()
         validateNode(schema, value, path = "", errors)
         return if (errors.isEmpty()) ValidationResult.Valid else ValidationResult.Invalid(errors)
     }
@@ -65,12 +64,12 @@ class JsonSchemaValidator(
     /**
      * Validates [value]; throws [ValidationException] when invalid.
      *
-     * @throws ValidationException with structured [FieldError] list.
+     * @throws ValidationException with structured [ValidationIssue] list.
      */
     override fun validateOrThrow(value: JsonElement) {
         val result = validate(value)
         if (result is ValidationResult.Invalid) {
-            throw ValidationException(code = errorCode, fields = result.errors)
+            throw ValidationException(code = errorCode, issues = result.errors)
         }
     }
 
@@ -80,7 +79,7 @@ class JsonSchemaValidator(
         schema: JsonElement,
         value: JsonElement,
         path: String,
-        errors: MutableList<FieldError>,
+        errors: MutableList<ValidationIssue>,
     ) {
         if (schema !is JsonObject) return
         val fieldPath = path.ifEmpty { "(root)" }
@@ -90,7 +89,7 @@ class JsonSchemaValidator(
             val expected = (typeEl as? JsonPrimitive)?.content ?: return@let
             val actualType = value.typeName()
             if (!typeMatches(expected, actualType)) {
-                errors += FieldError(fieldPath, "expected type '$expected', got '$actualType'", "type")
+                errors += validationIssue(path, "expected type '$expected', got '$actualType'")
                 return // no point checking children when type is wrong
             }
         }
@@ -102,7 +101,7 @@ class JsonSchemaValidator(
             if (enumEl is JsonArray) {
                 if (enumEl.none { it == value }) {
                     val allowed = enumEl.joinToString { it.toString() }
-                    errors += FieldError(fieldPath, "must be one of: $allowed", "enum")
+                    errors += validationIssue(path, "must be one of: $allowed")
                 }
             }
         }
@@ -114,19 +113,19 @@ class JsonSchemaValidator(
                 if ((it as? JsonPrimitive)?.content?.toLongOrNull()?.let { min -> str.length < min } ==
                     true
                 ) {
-                    errors += FieldError(fieldPath, "must be at least ${(it as JsonPrimitive).content} characters", "minLength")
+                    errors += validationIssue(path, "must be at least ${(it as JsonPrimitive).content} characters")
                 }
             }
             schema["maxLength"]?.let {
                 if ((it as? JsonPrimitive)?.content?.toLongOrNull()?.let { max -> str.length > max } ==
                     true
                 ) {
-                    errors += FieldError(fieldPath, "must be at most ${(it as JsonPrimitive).content} characters", "maxLength")
+                    errors += validationIssue(path, "must be at most ${(it as JsonPrimitive).content} characters")
                 }
             }
             schema["pattern"]?.let { patEl ->
                 val pat = (patEl as? JsonPrimitive)?.content ?: return@let
-                if (!Regex(pat).containsMatchIn(str)) errors += FieldError(fieldPath, "must match pattern '$pat'", "pattern")
+                if (!Regex(pat).containsMatchIn(str)) errors += validationIssue(path, "must match pattern '$pat'")
             }
         }
 
@@ -137,14 +136,14 @@ class JsonSchemaValidator(
                 if ((it as? JsonPrimitive)?.content?.toDoubleOrNull()?.let { min -> num < min } ==
                     true
                 ) {
-                    errors += FieldError(fieldPath, "must be >= ${(it as JsonPrimitive).content}", "minimum")
+                    errors += validationIssue(path, "must be >= ${(it as JsonPrimitive).content}")
                 }
             }
             schema["maximum"]?.let {
                 if ((it as? JsonPrimitive)?.content?.toDoubleOrNull()?.let { max -> num > max } ==
                     true
                 ) {
-                    errors += FieldError(fieldPath, "must be <= ${(it as JsonPrimitive).content}", "maximum")
+                    errors += validationIssue(path, "must be <= ${(it as JsonPrimitive).content}")
                 }
             }
         }
@@ -156,7 +155,7 @@ class JsonSchemaValidator(
                     for (reqField in reqEl) {
                         val key = (reqField as? JsonPrimitive)?.content ?: continue
                         val childPath = if (path.isEmpty()) key else "$path.$key"
-                        if (!value.containsKey(key)) errors += FieldError(childPath, "is required", "required")
+                        if (!value.containsKey(key)) errors += validationIssue(childPath, "is required")
                     }
                 }
             }
@@ -179,36 +178,63 @@ class JsonSchemaValidator(
         }
     }
 
-    private fun JsonElement.typeName(): String = when (this) {
-        is JsonNull -> "null"
-        is JsonArray -> "array"
-        is JsonObject -> "object"
-        is JsonPrimitive -> when {
-            content == "true" || content == "false" -> "boolean"
-            content.toDoubleOrNull() != null -> "number"
-            else -> "string"
+    private fun JsonElement.typeName(): String =
+        when (this) {
+            is JsonNull -> "null"
+            is JsonArray -> "array"
+            is JsonObject -> "object"
+            is JsonPrimitive ->
+                when {
+                    content == "true" || content == "false" -> "boolean"
+                    content.toDoubleOrNull() != null -> "number"
+                    else -> "string"
+                }
         }
-    }
 
-    private fun typeMatches(expected: String, actual: String): Boolean =
-        expected == actual || (expected == "number" && actual == "number")
+    private fun typeMatches(
+        expected: String,
+        actual: String,
+    ): Boolean = expected == actual || (expected == "number" && actual == "number")
 
     private fun JsonPrimitive.isStringValue(): Boolean {
         val raw = toString()
         return raw.startsWith('"')
     }
+
+    private fun validationIssue(
+        path: String,
+        detail: String,
+    ): ValidationIssue =
+        ValidationIssue(
+            detail = detail,
+            pointer = path.toJsonPointer(),
+        )
+
+    private fun String.toJsonPointer(): String =
+        if (isEmpty()) {
+            "#"
+        } else {
+            "#/" +
+                replace(Regex("\\[(\\d+)]"), ".$1")
+                    .split('.')
+                    .joinToString("/") { it.replace("~", "~0").replace("/", "~1") }
+        }
 }
 
 // ─── Interfaces ───────────────────────────────────────────────────────────────
 
 interface SchemaValidator {
     fun validate(value: JsonElement): ValidationResult
+
     fun validateOrThrow(value: JsonElement)
 }
 
 sealed class ValidationResult {
     object Valid : ValidationResult()
-    data class Invalid(val errors: List<FieldError>) : ValidationResult()
+
+    data class Invalid(
+        val errors: List<ValidationIssue>,
+    ) : ValidationResult()
 
     val isValid: Boolean get() = this is Valid
 }
@@ -216,8 +242,6 @@ sealed class ValidationResult {
 // ─── Convenience extension ────────────────────────────────────────────────────
 
 /** Parses [json] and validates it. */
-fun SchemaValidator.validateString(json: String): ValidationResult =
-    validate(Json.parseToJsonElement(json))
+fun SchemaValidator.validateString(json: String): ValidationResult = validate(Json.parseToJsonElement(json))
 
-fun SchemaValidator.validateStringOrThrow(json: String) =
-    validateOrThrow(Json.parseToJsonElement(json))
+fun SchemaValidator.validateStringOrThrow(json: String) = validateOrThrow(Json.parseToJsonElement(json))

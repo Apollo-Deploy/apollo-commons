@@ -19,11 +19,13 @@ import java.security.MessageDigest
  * which position differs.
  */
 object ConstantTimeCompare {
-
     /**
      * Compares two strings in constant time (UTF-8 encoded).
      */
-    fun equals(a: String, b: String): Boolean {
+    fun equals(
+        a: String,
+        b: String,
+    ): Boolean {
         val aBytes = a.toByteArray(Charsets.UTF_8)
         val bBytes = b.toByteArray(Charsets.UTF_8)
         if (aBytes.size != bBytes.size) {
@@ -37,7 +39,10 @@ object ConstantTimeCompare {
     /**
      * Compares two byte arrays in constant time.
      */
-    fun equals(a: ByteArray, b: ByteArray): Boolean {
+    fun equals(
+        a: ByteArray,
+        b: ByteArray,
+    ): Boolean {
         if (a.size != b.size) {
             MessageDigest.isEqual(a, a)
             return false

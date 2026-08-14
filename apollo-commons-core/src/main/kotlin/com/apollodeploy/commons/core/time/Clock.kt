@@ -17,7 +17,9 @@ import java.time.Instant
  */
 interface Clock {
     fun now(): Instant
+
     fun nowEpochSeconds(): Long = now().epochSecond
+
     fun nowEpochMillis(): Long = now().toEpochMilli()
 }
 
@@ -30,8 +32,11 @@ object SystemClock : Clock {
  * Test-friendly fixed-time clock. Returns the same [instant] on every call.
  * Thread-safe; [instant] is a constructor val.
  */
-class FixedClock(val instant: Instant) : Clock {
+class FixedClock(
+    val instant: Instant,
+) : Clock {
     constructor(isoString: String) : this(Instant.parse(isoString))
+
     override fun now(): Instant = instant
 }
 
@@ -43,7 +48,9 @@ class FixedClock(val instant: Instant) : Clock {
  * clock.advance(java.time.Duration.ofMinutes(5))
  * ```
  */
-class MutableClock(initial: Instant) : Clock {
+class MutableClock(
+    initial: Instant,
+) : Clock {
     @Volatile var current: Instant = initial
         private set
 

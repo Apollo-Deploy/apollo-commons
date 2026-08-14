@@ -17,29 +17,33 @@ import javax.crypto.spec.SecretKeySpec
  * val valid  = signer.verify("GET\n/internal/status\n1718366400", sig)
  * ```
  */
-class HmacSigner(private val secret: String) {
-
+class HmacSigner(
+    private val secret: String,
+) {
     private val secretBytes: ByteArray = secret.toByteArray(Charsets.UTF_8)
 
     /**
      * Computes HMAC-SHA256([payload]) and returns a lowercase hex string.
      */
-    fun sign(payload: String): String =
-        mac().doFinal(payload.toByteArray(Charsets.UTF_8)).toHex()
+    fun sign(payload: String): String = mac().doFinal(payload.toByteArray(Charsets.UTF_8)).toHex()
 
     /**
      * Verifies [signature] against [payload] using constant-time comparison.
      *
      * @param signature Lowercase hex HMAC-SHA256 string.
      */
-    fun verify(payload: String, signature: String): Boolean {
+    fun verify(
+        payload: String,
+        signature: String,
+    ): Boolean {
         val expected = sign(payload)
         return ConstantTimeCompare.equals(expected, signature.lowercase())
     }
 
-    private fun mac(): Mac = Mac.getInstance("HmacSHA256").also {
-        it.init(SecretKeySpec(secretBytes, "HmacSHA256"))
-    }
+    private fun mac(): Mac =
+        Mac.getInstance("HmacSHA256").also {
+            it.init(SecretKeySpec(secretBytes, "HmacSHA256"))
+        }
 }
 
 // ─── Standalone extensions for one-off use ───────────────────────────────────
@@ -48,8 +52,10 @@ class HmacSigner(private val secret: String) {
 fun String.hmacSha256Hex(payload: String): String = HmacSigner(this).sign(payload)
 
 /** Verifies an HMAC-SHA256 [signature] against [payload]. */
-fun String.hmacSha256Verify(payload: String, signature: String): Boolean =
-    HmacSigner(this).verify(payload, signature)
+fun String.hmacSha256Verify(
+    payload: String,
+    signature: String,
+): Boolean = HmacSigner(this).verify(payload, signature)
 
 // ─── Hex encoding ─────────────────────────────────────────────────────────────
 
@@ -68,4 +74,5 @@ fun ByteArray.toHex(): String {
 // ─── SHA-256 ──────────────────────────────────────────────────────────────────
 
 fun ByteArray.sha256(): ByteArray = MessageDigest.getInstance("SHA-256").digest(this)
+
 fun String.sha256Hex(): String = toByteArray(Charsets.UTF_8).sha256().toHex()

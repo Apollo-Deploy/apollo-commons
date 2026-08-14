@@ -1,7 +1,7 @@
 package com.apollodeploy.commons.security.webhooks
 
-import com.apollodeploy.commons.security.hmac.HmacSigner
 import com.apollodeploy.commons.security.hmac.ConstantTimeCompare
+import com.apollodeploy.commons.security.hmac.HmacSigner
 
 /**
  * Produces and verifies versioned webhook signatures compatible with the
@@ -36,14 +36,18 @@ import com.apollodeploy.commons.security.hmac.ConstantTimeCompare
  * )
  * ```
  */
-class WebhookSigner(secret: String) {
-
+class WebhookSigner(
+    secret: String,
+) {
     private val signer = HmacSigner(secret)
 
     /**
      * Produces a `v1=<hex>` signature for [body] at [timestampSec].
      */
-    fun sign(timestampSec: Long, body: String): String {
+    fun sign(
+        timestampSec: Long,
+        body: String,
+    ): String {
         val hex = signer.sign("$timestampSec.$body")
         return "v1=$hex"
     }

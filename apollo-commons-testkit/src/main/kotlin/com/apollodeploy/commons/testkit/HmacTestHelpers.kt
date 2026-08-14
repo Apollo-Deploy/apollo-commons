@@ -19,7 +19,6 @@ import com.apollodeploy.commons.security.hmac.HmacSigner
  * ```
  */
 object HmacTestHelpers {
-
     /**
      * Builds the two HMAC guard headers for a test request.
      *
@@ -64,8 +63,9 @@ object HmacTestHelpers {
         method: String,
         path: String,
         timestamp: Long = System.currentTimeMillis() / 1000L,
-    ): Map<String, String> = mapOf(
-        "x-internal-timestamp" to timestamp.toString(),
-        "x-internal-signature" to "a".repeat(64), // 64 hex chars of garbage
-    )
+    ): Map<String, String> =
+        mapOf(
+            "x-internal-timestamp" to timestamp.toString(),
+            "x-internal-signature" to "a".repeat(64), // 64 hex chars of garbage
+        )
 }

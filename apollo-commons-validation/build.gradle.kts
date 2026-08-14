@@ -2,7 +2,7 @@
  * apollo-commons-validation
  *
  * JSON Schema validation that maps violations to ValidationException
- * with structured FieldError details.
+ * with structured ValidationIssue details.
  */
 plugins {
     kotlin("plugin.serialization")

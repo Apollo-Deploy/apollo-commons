@@ -4,10 +4,11 @@ include(
     ":apollo-commons-core",
     ":apollo-commons-security",
     ":apollo-commons-resilience",
-    ":apollo-commons-errors",
     ":apollo-commons-observability",
     ":apollo-commons-data",
     ":apollo-commons-validation",
+    ":apollo-commons-ai",
+    ":apollo-commons-streaming",
     ":apollo-commons-testkit",
 )
 
